@@ -3,8 +3,6 @@ name: Build and Test
 on:
   pull_request:
     branches: [main]
-  push:
-    branches-ignore: [main]
   workflow_call:
     outputs:
       version:
@@ -16,6 +14,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: validation-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   workflow-lint:
