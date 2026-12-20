@@ -60,7 +60,7 @@ Install the .NET 11 SDK selected by [global.json](./global.json), plus the
 Run these commands from the repository root:
 
 ```shell
-dotnet tool restore
+dotnet tool restore --disable-parallel
 dotnet restore -warnaserror
 dotnet build --configuration Release --no-restore -warnaserror
 dotnet test --configuration Release --no-build --no-restore --logger trx --collect:"XPlat Code Coverage" --results-directory artifacts/test-results
@@ -80,7 +80,7 @@ $env:VersionPropsFile = (Resolve-Path artifacts/Version.props).Path
 dotnet restore -warnaserror
 dotnet build --configuration Release --no-restore -warnaserror
 dotnet pack src/myNOC.EntityFramework.Query --configuration Release --no-build --no-restore -warnaserror --output artifacts/packages
-$version = dotnet gitversion /output json /nofetch | ConvertFrom-Json
+$version = dotnet gitversion --output json --no-fetch | ConvertFrom-Json
 ./scripts/Test-Packages.ps1 -Version $version.SemVer -Commit $version.Sha
 Remove-Item Env:VersionPropsFile
 ```
