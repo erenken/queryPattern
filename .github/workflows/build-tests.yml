@@ -57,7 +57,7 @@ jobs:
           global-json-file: global.json
           dotnet-version: 11.0.100
       - name: Restore validation tools
-        run: dotnet tool restore --disable-parallel
+        run: dotnet tool restore
       - name: Validate version scenarios
         shell: pwsh
         run: ./scripts/Test-Versioning.ps1
