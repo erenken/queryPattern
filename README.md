@@ -53,7 +53,7 @@ dotnet add package myNOC.EntityFramework.Query
 earlier 0.x package line. See the [release notes](./CHANGELOG.md).
 
 The package, tests, and sample target **.NET 10.0 and .NET 11.0**. The .NET 10 LTS asset uses EF
-Core 10. The .NET 11 asset uses EF Core **11.0.0**. Use matching versions of your application's EF
+Core 10. The .NET 11 asset uses EF Core **11**. Use matching versions of your application's EF
 Core provider and other EF packages. Dependency reports may show newer major versions for older
 targets; this is intentional. Test tooling uses the current stable MSTest, VSTest, Coverlet and
 NSubstitute.
