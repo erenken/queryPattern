@@ -3,8 +3,6 @@ name: Build and Test
 on:
   pull_request:
     branches: [main]
-  push:
-    branches-ignore: [main]
   workflow_call:
     outputs:
       version:
@@ -16,6 +14,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: validation-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   workflow-lint:
@@ -67,6 +69,8 @@ jobs:
         run: ./scripts/Set-BuildVersion.ps1 -RequireStable:($env:GITHUB_REF -eq 'refs/heads/main')
       - name: Restore (warnings are errors)
         run: dotnet restore -warnaserror
+      - name: Report stable NuGet updates
+        run: dotnet package list --outdated --no-restore
       - name: Build every framework (warnings are errors)
         run: dotnet build --configuration Release --no-restore -warnaserror
       - name: Test every framework and collect coverage
