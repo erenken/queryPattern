@@ -1,7 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-$githubActions = $env:GITHUB_ACTIONS
+$githubEnvironment = @{}
+Get-ChildItem Env: | Where-Object Name -Like 'GITHUB_*' | ForEach-Object { $githubEnvironment[$_.Name] = $_.Value }
+$ci = $env:CI
 & "$PSScriptRoot/Assert-StableRelease.ps1" -Version '1.2.3' -Branch main
 foreach ($invalidVersion in @('1.2.3-alpha.1', '1.2.3+build', '1.2.3.4', '01.2.3')) {
     $rejected = $false
@@ -27,7 +29,10 @@ function Assert-Version([string]$Expected) {
     Write-Host "Verified $Expected"
 }
 try {
-    $env:GITHUB_ACTIONS = 'false'
+    # GitVersion uses GitHub ref variables even for this isolated scratch repository.
+    Get-ChildItem Env: | Where-Object Name -Like 'GITHUB_*' | ForEach-Object { Remove-Item "Env:$($_.Name)" }
+    # GitVersion also detects generic CI=true independently of GitHub variables.
+    Remove-Item Env:CI -ErrorAction SilentlyContinue
     [System.IO.Directory]::CreateDirectory($scratch) | Out-Null
     Invoke-Git init --initial-branch=main
     Copy-Item "$root/GitVersion.yml" "$scratch/GitVersion.yml"
@@ -87,7 +92,9 @@ try {
     Add-Commit 'Pull request preview'
     Assert-Version '2.1.1-pr123.1'
 } finally {
-    $env:GITHUB_ACTIONS = $githubActions
+    Get-ChildItem Env: | Where-Object Name -Like 'GITHUB_*' | ForEach-Object { Remove-Item "Env:$($_.Name)" }
+    foreach ($name in $githubEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name, $githubEnvironment[$name], 'Process') }
+    if ($null -eq $ci) { Remove-Item Env:CI -ErrorAction SilentlyContinue } else { $env:CI = $ci }
     if ([System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($scratch)) -ne [System.IO.Path]::GetTempPath().TrimEnd('\', '/')) {
         throw 'Refusing to delete outside the temporary directory.'
     }
