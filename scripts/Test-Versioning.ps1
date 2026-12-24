@@ -20,7 +20,7 @@ function Add-Commit([string]$Message) {
     Invoke-Git -c user.name=VersionTests -c user.email=version-tests@example.invalid -c commit.gpgsign=false commit --allow-empty -m $Message
 }
 function Assert-Version([string]$Expected) {
-    $json = & dotnet gitversion $scratch /config "$scratch/GitVersion.yml" /output json /nofetch /nonormalize /nocache
+    $json = & dotnet gitversion $scratch --config "$scratch/GitVersion.yml" --output json --no-fetch --no-normalize --no-cache
     if ($LASTEXITCODE -ne 0) { throw "GitVersion failed: $json" }
     $version = ($json -join "`n") | ConvertFrom-Json
     if ($version.SemVer -cne $Expected) { throw "Expected $Expected, got $($version.SemVer)" }
@@ -33,8 +33,8 @@ try {
     Copy-Item "$root/GitVersion.yml" "$scratch/GitVersion.yml"
     # Keep this regression scenario after the real 1.0.0 hint is retired.
     $configuration = Get-Content "$scratch/GitVersion.yml" -Raw
-    $configuration = $configuration -replace '(?m)^next-version:.*\r?\n', ''
-    Set-Content "$scratch/GitVersion.yml" ("next-version: 1.0.0`n" + $configuration) -NoNewline
+    $configuration = $configuration -replace '(?m)^  next-version:.*\r?\n', ''
+    Set-Content "$scratch/GitVersion.yml" ($configuration.Replace("calculation:", "calculation:`n  next-version: 1.0.0")) -NoNewline
     Invoke-Git add GitVersion.yml
     Add-Commit 'Initial release'
     Invoke-Git tag v0.1.6
@@ -72,7 +72,7 @@ try {
     Invoke-Git tag v2.0.0
     Invoke-Git checkout -b work/version-preview
     Add-Commit 'Preview change'
-    $json = & dotnet gitversion $scratch /config "$scratch/GitVersion.yml" /output json /nofetch /nonormalize /nocache
+    $json = & dotnet gitversion $scratch --config "$scratch/GitVersion.yml" --output json --no-fetch --no-normalize --no-cache
     if ($LASTEXITCODE -ne 0) { throw 'GitVersion preview calculation failed.' }
     $preview = ($json -join "`n") | ConvertFrom-Json
     if ($preview.SemVer -notmatch '^2\.0\.1-alpha\.version-preview\.[0-9]+$') {
