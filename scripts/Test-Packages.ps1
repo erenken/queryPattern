@@ -11,6 +11,11 @@ $symbols = Join-Path $PackageDirectory "$packageId.$Version.snupkg"
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 [System.IO.Directory]::CreateDirectory($scratch) | Out-Null
 try {
+    # Restore separately from the platform-specific GitVersion tool on clean SDKs.
+    $tools = Join-Path $scratch 'tools'
+    & dotnet tool install sourcelink --version 3.1.1 --tool-path $tools
+    if ($LASTEXITCODE -ne 0) { throw 'Source Link installation failed.' }
+    $sourceLink = Join-Path $tools 'sourcelink'
     [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $package), "$scratch/package")
     [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $symbols), "$scratch/symbols")
     [xml]$manifest = Get-Content "$scratch/package/$packageId.nuspec" -Raw
@@ -61,7 +66,7 @@ try {
         if ($fileInfo.FileVersion -ne "$stableVersion.0" -or !$fileInfo.ProductVersion.Contains($Commit)) {
             throw "File/informational version mismatch for $framework."
         }
-        $json = & dotnet sourcelink print-json $pdb
+        $json = & $sourceLink print-json $pdb
         if ($LASTEXITCODE -ne 0) { throw "Cannot read portable PDB for $framework." }
         $mapping = ($json -join "`n") | ConvertFrom-Json
         $urls = @($mapping.documents.PSObject.Properties.Value)
@@ -69,7 +74,7 @@ try {
         if ($urls.Count -eq 0 -or @($urls | Where-Object { !$_.StartsWith($prefix, [System.StringComparison]::Ordinal) }).Count -gt 0) {
             throw "Source Link does not point exclusively to the exact build commit for $framework."
         }
-        & dotnet sourcelink test $pdb
+        & $sourceLink test $pdb
         if ($LASTEXITCODE -ne 0) { throw "Source downloads/checksums failed for $framework." }
         Write-Host "Validated packaged DLL, portable PDB, versions and source checksums: $framework"
     }

@@ -4,7 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$versionJson = & dotnet gitversion /output json /nofetch
+$versionJson = & dotnet gitversion --output json --no-fetch
 if ($LASTEXITCODE -ne 0) { throw 'GitVersion failed.' }
 $version = ($versionJson -join "`n") | ConvertFrom-Json
 if ($RequireStable) {

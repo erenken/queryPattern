@@ -83,18 +83,19 @@ $env:VersionPropsFile = (Resolve-Path artifacts/Version.props).Path
 dotnet restore -warnaserror
 dotnet build --configuration Release --no-restore -warnaserror
 dotnet pack src/myNOC.EntityFramework.Query --configuration Release --no-build --no-restore -warnaserror --output artifacts/packages
-$version = dotnet gitversion /output json /nofetch | ConvertFrom-Json
+$version = dotnet gitversion --output json --no-fetch | ConvertFrom-Json
 ./scripts/Test-Packages.ps1 -Version $version.SemVer -Commit $version.Sha
 Remove-Item Env:VersionPropsFile
 ```
 
+Package validation installs Source Link 3.1.1 in a separate temporary tools directory.
 Source downloads require network access and a commit pushed to GitHub. Uncommitted source changes
 cannot match the published commit's checksums. Without the version props file, local builds retain
 the SDK's default version.
 
 ## Automatic versioning
 
-[GitVersion.yml](./GitVersion.yml) uses GitVersion 6, pinned in the local tool manifest. CI fetches
+[GitVersion.yml](./GitVersion.yml) uses GitVersion 7, pinned in the local tool manifest. CI fetches
 complete history and tags, then generates a single props file used by restore, build and pack. It
 stamps `Version`, `PackageVersion`, `AssemblyVersion`, `FileVersion` and `InformationalVersion`. The
 informational version and NuGet repository metadata contain the exact build commit.
